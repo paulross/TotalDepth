@@ -17,12 +17,10 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #
 # Paul Ross: apaulross@gmail.com
-import gc
 import logging
 import multiprocessing
 import os
 import sys
-import tempfile
 import time
 import typing
 
@@ -32,7 +30,7 @@ from TotalDepth.util import gnuplot, XmlWrite, bin_file_type, DirWalk
 
 from pymemtrace import cPyMemTrace
 # from pymemtrace import process
-# from pymemtrace import cpymemtrace_decs
+from pymemtrace import cpymemtrace_decs
 
 
 __author__ = 'Paul Ross'
@@ -326,8 +324,10 @@ def las_file_to_html(las_file_path: str, html_file_path: str, binary_file_type: 
                      label_process: bool, frame_slice: typing.Union[Slice.Slice, Slice.Sample]) -> LASFileResult:
     """Read a LAS file and write an HTML summary to the given path."""
     # TODO: use label_process, frame_slice
+    cPyMemTrace.reference_tracing_write_message_to_log(f'Read LAS File "{os.path.basename(las_file_path)}')
     time_start = time.perf_counter()
     las_file = LASRead.LASRead(las_file_path, las_file_path, raise_on_error=not keep_going)
+    cPyMemTrace.reference_tracing_write_message_to_log(f'Write HTML "{os.path.basename(html_file_path)}')
     with open(html_file_path, 'w') as html_file:
         with XmlWrite.XhtmlStream(html_file) as xhtml_stream:
             with XmlWrite.Element(xhtml_stream, 'head'):
@@ -643,123 +643,6 @@ def process_arguments(args, log_level) -> typing.Dict[str, LASFileResult]:
     return result
 
 
-# @cpymemtrace_decs.profile(
-#     message="LASToHTML Profile d_rss_trigger=-1",
-#     d_rss_trigger=-1,
-# )
-# @cpymemtrace_decs.profile(
-#     message="LASToHTML Profile d_rss_trigger=0",
-#     d_rss_trigger=0,
-# )
-# @cpymemtrace_decs.trace(
-#     message="LASToHTML Trace d_rss_trigger=-1",
-#     d_rss_trigger=-1,
-# )
-# @cpymemtrace_decs.trace(
-#     message="LASToHTML Trace d_rss_trigger=0",
-#     d_rss_trigger=0,
-# )
-# @cpymemtrace_decs.reference_tracing(
-#     message="LASToHTML Reference Tracing include_builtins=False",
-#     include_builtins=False,
-# )
-# @cpymemtrace_decs.reference_tracing(
-#     message="LASToHTML Reference Tracing include_builtins=True",
-#     include_builtins=True,
-# )
-# @cpymemtrace_decs.reference_tracing(
-#     message="LASToHTML Reference Tracing include_builtins=False, include_tp_names=['LASSection,] gc_collect_on_exit=-1",
-#     include_builtins=False,
-#     include_tp_names=['LASSection', ],
-#     gc_collect_on_exit=-1,
-# )
-# @cpymemtrace_decs.reference_tracing(
-#     message="LASToHTML Reference Tracing include_builtins=False, include_tp_names=['LASSection,] gc_collect_on_exit=2",
-#     include_builtins=False,
-#     include_tp_names=['LASSection', ],
-#     gc_collect_on_exit=2,
-# )
-
-def process_arguments_with_tracing_to_temp_file(args, log_level) -> typing.Dict[str, LASFileResult]:
-    BASELINE = False
-    REPEAT = 5
-    if BASELINE:
-        # Baseline case
-        message = 'Baseline'
-        clk_start = time.perf_counter()
-        for i in range(REPEAT):
-            result = process_arguments(args, log_level)
-        clk_exec = time.perf_counter() - clk_start
-        print(f' RESULT REPEAT={REPEAT} '.center(75, '-'))
-        print(f'Time = {clk_exec / REPEAT:8.3f} log file = {0:8d} lines = {0:8d} Message: "{message}"')
-        print(' RESULT DONE '.center(75, '-'))
-    else:
-        exec_time = 0.0
-        for i in range(REPEAT):
-            clk_start = time.perf_counter()
-            with tempfile.NamedTemporaryFile() as file:
-                # Here are the various profile/tracers. Comment out as required
-
-                # message = 'cPyMemTrace.Profile d_rss_trigger=-1'
-                # with cPyMemTrace.Profile(
-                #         d_rss_trigger=-1, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = 'cPyMemTrace.Profile d_rss_trigger=0'
-                # with cPyMemTrace.Profile(
-                #         d_rss_trigger=0, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = 'cPyMemTrace.Trace d_rss_trigger=-1'
-                # with cPyMemTrace.Trace(
-                #         d_rss_trigger=-1, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = 'cPyMemTrace.Trace d_rss_trigger=0'
-                # with cPyMemTrace.Trace(
-                #         d_rss_trigger=0, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = "cPyMemTrace.ReferenceTracing include_builtins=False"
-                # with cPyMemTrace.ReferenceTracing(
-                #         include_builtins=False, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = "cPyMemTrace.ReferenceTracing include_builtins=True"
-                # with cPyMemTrace.ReferenceTracing(
-                #         include_builtins=True, message=message, filepath=file.name,
-                # ) as profiler:
-
-                # message = "cPyMemTrace.ReferenceTracing include_builtins=False, include_tp_names=['LASSection,]"
-                # with cPyMemTrace.ReferenceTracing(
-                #         include_builtins=False,
-                #         include_tp_names=['LASSection', ],
-                #         message=message,
-                #         filepath=file.name,
-                # ) as profiler:
-
-                message = "cPyMemTrace.ReferenceTracing include_builtins=False, include_tp_names=['LASSection,] gc_collect_on_exit=-1"
-                with cPyMemTrace.ReferenceTracing(
-                        include_builtins=False,
-                        include_tp_names=['LASSection', ],
-                        message=message,
-                        gc_collect_on_exit=-1,
-                        filepath=file.name,
-                ) as profiler:
-
-                    assert profiler.log_file_path() == file.name
-                    result = process_arguments(args, log_level)
-                    clk_exec = time.perf_counter() - clk_start
-                    exec_time += clk_exec
-                file.flush()
-                file_data = file.read().decode('ascii')
-                lines = file_data.split('\n')
-        print(' RESULT '.center(75, '-'))
-        print(f'Time = {exec_time / REPEAT:8.3f} log file = {len(file_data):8,d} lines = {len(lines):8,d} Message: "{message}"')
-        print(' RESULT DONE '.center(75, '-'))
-    return result
-
-
 def main():
     description = """usage: %prog [options] in out
 Generates HTML from input LAS file or directory to an output destination."""
@@ -791,63 +674,54 @@ Generates HTML from input LAS file or directory to an output destination."""
         # with cPyMemTrace.Profile():
         #     result = process_arguments(args, log_level)
         # result = process_arguments(args, log_level)
-        if args.log_process > 0.0:
-            with process.log_process(interval=args.log_process, log_level=logger.getEffectiveLevel()):
-                # result = process_arguments(args, log_level)
-                result = process_arguments_with_tracing_to_temp_file(args, log_level)
-        else:
-            # result = process_arguments(args, log_level)
-            result = process_arguments_with_tracing_to_temp_file(args, log_level)
+        with process.log_process(interval=0.25, log_level=logger.getEffectiveLevel()):
+            result = process_arguments(args, log_level)
+
     if args.log_process > 0.0:
         process.add_message_to_queue('Processing HTML Complete.')
     clk_exec = time.perf_counter() - clk_start
-    if result is not None:
-        # print('Execution time = %8.3f (S)' % clk_exec)
-        size_scan = size_input = 0
-        files_processed = 0
-        common_path = os.path.commonpath(result.keys())
-        print(f'Common path: {common_path}')
-        header = (
-            f'{"Size In":>16}',
-            f'{"Size Out":>10}',
-            f'{"Time":>8}',
-            f'{"Ratio %":>8}',
-            f'{"ms/Mb":>8}',
-            f'{"Fail?":5}',
-            f'Path',
-        )
-        print(' '.join(header))
-        print(' '.join('-' * len(v) for v in header))
-        for path in sorted(result.keys()):
-            idx_result = result[path]
-            if idx_result.size_input > 0:
-                ms_mb = idx_result.process_time * 1000 / (idx_result.size_input / 1024 ** 2)
-                ratio = idx_result.size_output / idx_result.size_input
-                print(
-                    f'{idx_result.size_input:16,d} {idx_result.size_output:10,d}'
-                    f' {idx_result.process_time:8.3f} {ratio:8.3%} {ms_mb:8.1f} {str(idx_result.exception):5}'
-                    f' "{path[len(common_path) + 1:]}"'
-                )
-                size_input += result[path].size_input
-                size_scan += result[path].size_output
-                files_processed += 1
+    # print('Execution time = %8.3f (S)' % clk_exec)
+    size_scan = size_input = 0
+    files_processed = 0
+    common_path = os.path.commonpath(result.keys())
+    print(f'Common path: {common_path}')
+    header = (
+        f'{"Size In":>16}',
+        f'{"Size Out":>10}',
+        f'{"Time":>8}',
+        f'{"Ratio %":>8}',
+        f'{"ms/Mb":>8}',
+        f'{"Fail?":5}',
+        f'Path',
+    )
+    print(' '.join(header))
+    print(' '.join('-' * len(v) for v in header))
+    for path in sorted(result.keys()):
+        idx_result = result[path]
+        if idx_result.size_input > 0:
+            ms_mb = idx_result.process_time * 1000 / (idx_result.size_input / 1024 ** 2)
+            ratio = idx_result.size_output / idx_result.size_input
+            print(
+                f'{idx_result.size_input:16,d} {idx_result.size_output:10,d}'
+                f' {idx_result.process_time:8.3f} {ratio:8.3%} {ms_mb:8.1f} {str(idx_result.exception):5}'
+                f' "{path[len(common_path) + 1:]}"'
+            )
+            size_input += result[path].size_input
+            size_scan += result[path].size_output
+            files_processed += 1
 
-        if args.gnuplot:
-            try:
-                plot_gnuplot(result, args.gnuplot)
-            except IOError:
-                logger.exception('Plotting with gnuplot failed.')
-        if size_input > 0:
-            ms_mb = clk_exec * 1000 / (size_input / 1024 ** 2)
-        else:
-            ms_mb = 0.0
-        print(f'Processed {len(result):,d} files and {size_input:,d} bytes in {clk_exec:.3f} s, {ms_mb:.1f} ms/Mb')
-        ret = 0
+    if args.gnuplot:
+        try:
+            plot_gnuplot(result, args.gnuplot)
+        except IOError:
+            logger.exception('Plotting with gnuplot failed.')
+    if size_input > 0:
+        ms_mb = clk_exec * 1000 / (size_input / 1024 ** 2)
     else:
-        print(f'Processing produced None in {clk_exec:.3f} s')
-        ret = -1
+        ms_mb = 0.0
+    print(f'Processed {len(result):,d} files and {size_input:,d} bytes in {clk_exec:.3f} s, {ms_mb:.1f} ms/Mb')
     print('Bye, bye!')
-    return ret
+    return 0
 
 
 if __name__ == '__main__':
