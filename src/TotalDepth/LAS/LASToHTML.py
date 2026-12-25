@@ -32,7 +32,7 @@ from TotalDepth.util import gnuplot, XmlWrite, bin_file_type, DirWalk
 
 from pymemtrace import cPyMemTrace
 # from pymemtrace import process
-# from pymemtrace import cpymemtrace_decs
+from pymemtrace import cpymemtrace_decs
 
 
 __author__ = 'Paul Ross'
